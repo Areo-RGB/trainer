@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kettenrechner Vanilla</title>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* Colors */
+            --color-canvas: #f3f3f3;
+            --color-surface: #e8e8e8;
+            --color-subtle: #e1e1e1;
+            --color-primary: #333333;
+            --color-secondary: #666666;
+            --color-action: #5076a3;
+            --color-success: #8baa8b;
+            --color-icon: #90778d;
+            --color-mutedRed: #c46d6d;
+            --color-mutedOrange: #d4a373;
+            --color-mutedBlue: #5076a3;
+            --color-mutedGreen: #8baa8b;
+
+            /* Spacing */
+            --spacing-sm: 0.5rem;
+            --spacing-md: 1rem;
+            --spacing-lg: 1.5rem;
+            --spacing-xl: 3rem;
+
+            /* Radius */
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--color-canvas);
+            color: var(--color-primary);
+            font-family: 'Inter', sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Utility Helpers */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-center { justify-content: center; }
+        .w-full { width: 100%; }
+        .h-full { height: 100%; }
+        .text-center { text-align: center; }
+        .font-bold { font-weight: 700; }
+        
+        /* Layout Components */
+        .app-container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--color-canvas);
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+        }
+
+        .progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: rgba(80, 118, 163, 0.5); /* action color 50% */
+        }
+
+        .card {
+            width: 100%;
+            max-width: 42rem; /* approx max-w-2xl */
+            background-color: var(--color-surface);
+            border-radius: var(--radius-xl);
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            min-height: 500px;
+            padding: var(--spacing-xl);
+            transition: all 0.3s ease;
+        }
+        
+        /* Status-specific card styles */
+        .app-container:not(.config-mode) .card {
+            width: 100%;
+            height: 100%;
+            max-width: none;
+            border-radius: 0;
+        }
+
+        /* Typography */
+        h2.title {
+            font-size: 1.875rem; /* 3xl */
+            line-height: 2.25rem;
+            color: var(--color-primary);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #9ca3af; /* gray-400 equivalent */
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Buttons and Interactive */
+        button {
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background-color: var(--color-action);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: var(--radius-xl);
+            font-size: 1.125rem; /* lg */
+            font-weight: 500;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            transition: all 0.2s;
+            margin-top: 1.5rem;
+        }
+        .btn-primary:hover {
+            background-color: #406085;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: var(--color-secondary);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: var(--radius-xl);
+            font-size: 1.125rem;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+        .btn-secondary:hover { opacity: 0.9; }
+
+        .btn-icon {
+            padding: 0.5rem;
+            border-radius: 9999px;
+            background-color: var(--color-canvas);
+            color: var(--color-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .btn-icon:hover {
+            background-color: var(--color-subtle);
+            color: var(--color-primary);
+        }
+
+        /* Game Display */
+        .game-display-val {
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .text-action { color: var(--color-action); }
+        .text-primary { color: var(--color-primary); }
+        .text-success { color: var(--color-success); }
+        
+        .step-counter {
+            margin-top: 1rem;
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--color-secondary);
+        }
+        .controls-overlay {
+            margin-top: 3rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        .zoom-controls {
+            display: flex;
+            gap: 0.5rem;
+            opacity: 0.3;
+            transition: opacity 0.2s;
+        }
+        .zoom-controls:hover { opacity: 1; }
+
+        /* Number Pad */
+        .numpad-container {
+            width: 100%;
+            max-width: 20rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .input-display {
+            width: 100%;
+            background-color: var(--color-canvas);
+            border-radius: var(--radius-xl);
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            min-height: 4rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);
+        }
+        .input-text {
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--color-primary);
+        }
+        .numpad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            width: 100%;
+            margin-bottom: 1.5rem;
+        }
+        .key-btn {
+            padding: 1rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            border-radius: var(--radius-xl);
+            background: linear-gradient(to bottom, #ffffff, var(--color-surface));
+            box-shadow: 0 4px 0 0 #cccccc, 0 6px 8px rgba(0,0,0,0.1);
+            transition: all 0.1s;
+        }
+        .key-btn:active {
+            box-shadow: none;
+            transform: translateY(4px);
+        }
+        .key-btn.btn-clear {
+            background: linear-gradient(to bottom, #fee2e2, #fecaca); /* red-100 to red-200 */
+            color: var(--color-mutedRed);
+            box-shadow: 0 4px 0 0 #d4a0a0, 0 6px 8px rgba(0,0,0,0.1);
+            font-size: 1.25rem;
+        }
+        .key-btn.btn-clear:active {
+            box-shadow: none;
+        }
+        .btn-enter {
+            width: 100%;
+            background: linear-gradient(to bottom, var(--color-success), #709970);
+            color: white;
+            padding: 1rem;
+            border-radius: var(--radius-xl);
+            font-size: 1.125rem;
+            font-weight: 500;
+            box-shadow: 0 4px 0 0 #5e8a5e, 0 6px 8px rgba(0,0,0,0.15);
+            transition: all 0.1s;
+        }
+        .btn-enter:active {
+            box-shadow: none;
+            transform: translateY(4px);
+        }
+
+        /* Result Panel */
+        .celebrate-emoji {
+            font-size: 3.75rem;
+            margin-bottom: 1rem;
+            animation: celebrate 0.8s ease-out;
+        }
+        .result-val {
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 2rem;
+        }
+        .history-pill {
+            background-color: var(--color-canvas);
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            font-family: monospace;
+            font-size: 1rem;
+            color: var(--color-secondary);
+        }
+        
+        @keyframes celebrate {
+            0% { transform: scale(0.5); opacity: 0; }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="app-container config-mode">
+        <div class="progress-bar hidden" id="progressBar"></div>
+        <div class="card" id="mainCard">
+            <!-- Dynamically injected content goes here -->
+        </div>
+    </div>
+
+    <script>
+        // --- CONSTANTS ---
+        const CONSTANTS = {
+            WIN_SOUND: '/sounds/brass-fanfare-with-timpani-and-winchimes-reverberated-146260.mp3',
+            LOSE_SOUND: '/sounds/error-mistake-sound-effect-incorrect-answer-437420.mp3',
+            CONFETTI_COLORS: ['#ff6347', '#ffa500', '#32cd32', '#1e90ff', '#ff69b4', '#8BAA8B', '#5076A3'],
+            STATUS: {
+                CONFIG: 'config',
+                PLAYING: 'playing',
+                PENDING: 'pending',
+                RESULT: 'result',
+            }
+        };
+
+        // --- STATE MANANGEMENT ---
+        const state = {
+            status: CONSTANTS.STATUS.CONFIG,
+            speed: 5, // FIXED
+            targetSteps: 5, // FIXED
+            fontSize: 6,
+            
+            // Game Runtime
+            display: 'Ready?',
+            total: 0,
+            history: [],
+            userAnswer: '',
+            isCorrect: null,
+            showCelebration: false,
+            currentStep: 0
+        };
+
+        let timerInterval = null;
+        let audioContext = null;
+        let currentAudio = null;
+
+        // --- AUDIO UTILS ---
+        const getAudioContext = () => {
+            if (!audioContext) {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch {
+                    console.error('AudioContext not supported');
+                }
+            }
+            return audioContext;
+        };
+
+        const resumeAudioContext = async () => {
+            const ctx = getAudioContext();
+            if (ctx && ctx.state === 'suspended') {
+                await ctx.resume();
+            }
+        };
+
+        const stopSound = () => {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+                currentAudio = null;
+            }
+        };
+
+        const playSound = (src) => {
+            stopSound();
+            const audio = new Audio(src);
+            audio.volume = 0.5;
+            audio.play().catch(() => {});
+            currentAudio = audio;
+            audio.onended = () => { currentAudio = null; };
+        };
+
+        // --- RENDER FUNCTIONS ---
+        const appContainer = document.getElementById('app');
+        const mainCard = document.getElementById('mainCard');
+        const progressBar = document.getElementById('progressBar');
+
+        const render = () => {
+            // Update container class for full screen modes
+            if (state.status === CONSTANTS.STATUS.CONFIG) {
+                appContainer.classList.add('config-mode');
+                progressBar.classList.add('hidden');
+            } else {
+                appContainer.classList.remove('config-mode');
+                progressBar.classList.remove('hidden');
+            }
+
+            mainCard.innerHTML = ''; // Clear current content
+
+            switch (state.status) {
+                case CONSTANTS.STATUS.CONFIG:
+                    renderConfig();
+                    break;
+                case CONSTANTS.STATUS.PLAYING:
+                    renderGame();
+                    break;
+                case CONSTANTS.STATUS.PENDING:
+                    renderNumpad();
+                    break;
+                case CONSTANTS.STATUS.RESULT:
+                    renderResult();
+                    break;
+            }
+        };
+
+        // --- SCREENS ---
+        const renderConfig = () => {
+            const container = document.createElement('div');
+            container.className = 'w-full flex flex-col gap-6 items-center flex-1 justify-center animate-fade-in';
+            
+            // Header
+            const h2 = document.createElement('h2');
+            h2.className = 'title font-bold text-primary';
+            h2.innerText = 'Ready?';
+            container.appendChild(h2);
+
+            // Start Button
+            const startBtn = document.createElement('button');
+            startBtn.className = 'btn-primary';
+            startBtn.innerText = 'Start';
+            startBtn.onclick = () => startGame();
+            container.appendChild(startBtn);
+
+            mainCard.appendChild(container);
+        };
+
+        const renderGame = () => {
+            const container = document.createElement('div');
+            container.className = 'flex-1 flex flex-col items-center justify-center w-full';
+
+            const displayContainer = document.createElement('div');
+            displayContainer.className = 'flex flex-col items-center';
+
+            const displayVal = document.createElement('div');
+            displayVal.className = 'game-display-val tabular-nums';
+            displayVal.style.fontSize = `${state.fontSize}rem`;
+            // Color logic for countdown
+            if (['3', '2', '1'].includes(state.display)) {
+                displayVal.innerText = state.display;
+                displayVal.classList.add('text-action');
+            } else {
+                displayVal.innerText = state.display;
+                displayVal.style.color = 'var(--color-primary)';
+            }
+            displayContainer.appendChild(displayVal);
+
+            // Step Counter
+            if (!['3', '2', '1'].includes(state.display)) {
+                const stepCount = document.createElement('div');
+                stepCount.className = 'step-counter tabular-nums';
+                stepCount.innerText = `${state.currentStep}/${state.targetSteps}`;
+                displayContainer.appendChild(stepCount);
+            }
+
+            container.appendChild(displayContainer);
+
+            // Controls
+            const controls = document.createElement('div');
+            controls.className = 'controls-overlay';
+            
+            const restartBtn = document.createElement('button');
+            restartBtn.className = 'btn-secondary';
+            restartBtn.innerText = 'Restart';
+            restartBtn.onclick = () => startGame();
+            controls.appendChild(restartBtn);
+
+            const zoomControls = document.createElement('div');
+            zoomControls.className = 'zoomControls';
+            zoomControls.style.display = 'flex';
+            zoomControls.style.gap = '0.5rem';
+            zoomControls.style.opacity = '0.3';
+
+            const zoomOut = document.createElement('button');
+            zoomOut.className = 'btn-icon';
+            zoomOut.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
+            zoomOut.onclick = () => { state.fontSize = Math.max(2, state.fontSize - 1); saveSettings(); render(); };
+
+            const zoomIn = document.createElement('button');
+            zoomIn.className = 'btn-icon';
+            zoomIn.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`;
+            zoomIn.onclick = () => { state.fontSize = Math.min(20, state.fontSize + 1); saveSettings(); render(); };
+
+            zoomControls.append(zoomOut, zoomIn);
+            controls.appendChild(zoomControls);
+            container.appendChild(controls);
+
+            mainCard.appendChild(container);
+        };
+
+        const renderNumpad = () => {
+            const container = document.createElement('div');
+            container.className = 'numpad-container animate-fade-in';
+            
+            const inputDisplay = document.createElement('div');
+            inputDisplay.className = 'input-display';
+            inputDisplay.innerHTML = `<span class="input-text tabular-nums">${state.userAnswer || '?'}</span>`;
+            container.appendChild(inputDisplay);
+
+            const grid = document.createElement('div');
+            grid.className = 'numpad-grid';
+
+            [1, 2, 3, 4, 5, 6, 7, 8, 9].forEach(num => {
+                const btn = document.createElement('button');
+                btn.className = 'key-btn';
+                btn.innerText = num;
+                btn.onclick = () => { state.userAnswer += num; render(); };
+                grid.appendChild(btn);
+            });
+
+            const zeroBtn = document.createElement('button');
+            zeroBtn.className = 'key-btn';
+            zeroBtn.innerText = '0';
+            zeroBtn.onclick = () => { state.userAnswer += '0'; render(); };
+            grid.appendChild(zeroBtn);
+
+            const clearBtn = document.createElement('button');
+            clearBtn.className = 'key-btn btn-clear';
+            clearBtn.innerText = 'C';
+            clearBtn.onclick = () => { state.userAnswer = ''; render(); };
+            grid.appendChild(clearBtn);
+
+            container.appendChild(grid);
+
+            const enterBtn = document.createElement('button');
+            enterBtn.className = 'btn-enter';
+            enterBtn.innerText = 'Enter';
+            enterBtn.onclick = checkAnswer;
+            container.appendChild(enterBtn);
+
+            mainCard.appendChild(container);
+        };
+
+        const renderResult = () => {
+            const container = document.createElement('div');
+            container.className = 'flex-1 flex flex-col items-center justify-center w-full text-center animate-fade-in';
+
+            if (state.showCelebration) {
+                const emoji = document.createElement('div');
+                emoji.className = 'celebrate-emoji';
+                emoji.innerText = '🎉';
+                container.appendChild(emoji);
+            } else if (state.isCorrect === false) {
+                const emoji = document.createElement('div');
+                emoji.className = 'celebrate-emoji';
+                emoji.innerText = '❌';
+                container.appendChild(emoji);
+            }
+
+            const label = document.createElement('h2');
+            label.className = 'label';
+            label.innerText = 'Result';
+            container.appendChild(label);
+
+            const resultVal = document.createElement('div');
+            resultVal.className = 'result-val tabular-nums';
+            resultVal.style.fontSize = `${state.fontSize}rem`;
+            resultVal.style.color = state.showCelebration ? 'var(--color-success)' : 'var(--color-action)';
+            resultVal.innerText = state.total;
+            container.appendChild(resultVal);
+
+            const historyPill = document.createElement('div');
+            historyPill.className = 'history-pill';
+            historyPill.innerText = `0 ${state.history.join(' ')} = ${state.total}`;
+            container.appendChild(historyPill);
+
+            const restartBtn = document.createElement('button');
+            restartBtn.className = 'btn-primary';
+            restartBtn.innerText = 'Restart';
+            restartBtn.onclick = () => startGame();
+            container.appendChild(restartBtn);
+
+            mainCard.appendChild(container);
+
+            if (state.showCelebration && window.confetti) {
+                 window.confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: CONSTANTS.CONFETTI_COLORS,
+                });
+            }
+        };
+
+        // --- GAME LOGIC ---
+        const saveSettings = () => {
+            // localStorage removed
+        };
+
+        const finishGame = (finalTotal) => {
+            clearInterval(timerInterval);
+            state.status = CONSTANTS.STATUS.PENDING;
+            state.display = '?';
+            state.userAnswer = '';
+            state.isCorrect = null;
+            state.showCelebration = false;
+            state.total = finalTotal;
+            render();
+        };
+
+        const startLogic = (activeSpeed, activeSteps) => {
+            clearInterval(timerInterval);
+            state.currentStep = 0;
+            let currentTotal = 0;
+            let steps = 0;
+            let lastOpStr = null;
+
+            const tick = () => {
+                if (activeSteps > 0 && steps >= activeSteps) {
+                    finishGame(currentTotal);
+                    return;
+                }
+
+                let n, add, opStr, attempts = 0;
+                do {
+                    n = Math.floor(Math.random() * 9) + 1;
+                    add = Math.random() > 0.5;
+                    if (!add && currentTotal - n < 0) add = true;
+                    opStr = add ? `+${n}` : `-${n}`;
+                    attempts++;
+                } while (opStr === lastOpStr && attempts < 10);
+
+                lastOpStr = opStr;
+                currentTotal = add ? currentTotal + n : currentTotal - n;
+
+                state.display = opStr;
+                state.total = currentTotal;
+                state.history.push(opStr);
+                state.currentStep++;
+                steps++;
+                render();
+            };
+
+            tick();
+            timerInterval = setInterval(tick, activeSpeed * 1000);
+        };
+
+        const runCountdown = (activeSpeed, activeSteps) => {
+            const seq = ['3', '2', '1'];
+            let idx = 0;
+            state.display = seq[0];
+            render();
+
+            timerInterval = setInterval(() => {
+                idx++;
+                if (idx < seq.length) {
+                    state.display = seq[idx];
+                    render();
+                } else {
+                    clearInterval(timerInterval);
+                    startLogic(activeSpeed, activeSteps);
+                }
+            }, 1000);
+        };
+
+        const startGame = async () => {
+            clearInterval(timerInterval);
+            
+            // Fixed defaults
+            const activeSpeed = state.speed;
+            const activeSteps = state.targetSteps;
+            
+            saveSettings(); // Only fontSize
+
+            await resumeAudioContext();
+            stopSound();
+            
+            state.status = CONSTANTS.STATUS.PLAYING;
+            state.total = 0;
+            state.history = [];
+            
+            render();
+            runCountdown(activeSpeed, activeSteps);
+        };
+
+        const checkAnswer = () => {
+            const trimmed = state.userAnswer.trim();
+            if (trimmed === '') {
+                state.showCelebration = false;
+                state.isCorrect = null;
+            } else {
+                const userNum = parseInt(trimmed, 10);
+                const correct = userNum === state.total;
+                state.isCorrect = correct;
+                state.showCelebration = correct;
+                if (correct) {
+                    playSound(CONSTANTS.WIN_SOUND);
+                } else {
+                    playSound(CONSTANTS.LOSE_SOUND);
+                }
+            }
+            state.status = CONSTANTS.STATUS.RESULT;
+            render();
+            // Confetti handled in renderResult
+        };
+
+        // --- INIT ---
+        render(); // Initial render
+    </script>
+</body>
+</html>

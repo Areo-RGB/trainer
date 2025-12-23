@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Colors */
+  --color-canvas: #f3f3f3;
+  --color-surface: #e8e8e8;
+  --color-subtle: #e1e1e1;
+  --color-primary: #333333;
+  --color-secondary: #666666;
+  --color-action: #5076a3;
+  --color-success: #8baa8b;
+  --color-icon: #90778d;
+  --color-mutedRed: #c46d6d;
+  --color-mutedOrange: #d4a373;
+  --color-mutedBlue: #5076a3;
+  --color-mutedGreen: #8baa8b;
+
+  /* Fonts */
+  --font-sans: 'Inter', sans-serif;
+}
+
+@layer base {
+  /* Safari-specific smooth scrolling and tap fixes */
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+    @apply bg-canvas text-primary font-sans h-screen overflow-hidden selection:bg-action selection:text-white;
+  }
+
+  /* Hide browser default spin buttons on number inputs */
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
